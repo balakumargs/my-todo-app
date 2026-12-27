@@ -78,7 +78,18 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "my-todo-app:build:development",
+            "runner": "karma",
+            "browsers": [
+              "Chrome"
+            ],
+            "watch": true,
+            "polyfills": [
+              "zone.js"
+            ]
+          }
         }
       }
     }

@@ -1,8 +1,8 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ToDoList } from './to-do-list/to-do-list';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [ToDoList],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

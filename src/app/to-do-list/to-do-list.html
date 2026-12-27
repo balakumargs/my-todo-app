@@ -1,0 +1,72 @@
+<main class="todo-container" aria-labelledby="todo-heading">
+    <header class="todo-header">
+        <h1 id="todo-heading">To-Do List</h1>
+        <p class="subtitle">
+            {{ pendingCount() }} task{{ pendingCount() === 1 || pendingCount() === 0 ? '' : 's' }} remaining
+        </p>
+    </header>
+
+    <!-- Accessible Live Region (NVDA announces changes automatically) -->
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {{ statusMessage() }}
+    </div>
+
+    <!-- Add Task Form (Reactive Forms) -->
+    <form class="todo-form" [formGroup]="todoForm" (ngSubmit)="addTodo()" novalidate>
+        <label for="new-todo-input" class="sr-only">New task title</label>
+        <input id="new-todo-input" type="text" formControlName="title" placeholder="Add a new task..."
+            aria-required="true" 
+            [attr.aria-invalid]="todoForm.controls.title.invalid && todoForm.controls.title.touched" />
+        <button type="submit" class="btn-primary">Add</button>
+    </form>
+
+    <!-- Inline Validation Message -->
+     @if (todoForm.controls.title.invalid && todoForm.controls.title.touched) {
+        <p class="error-msg" role="alert">
+            Task must be at least 5 characters long.
+        </p>
+    }
+
+    <!-- Search & Filter Controls -->
+    <section class="controls" aria-label="Search and filter tasks">
+        <label for="search-todo-input" class="sr-only">Search tasks</label>
+        <input id="search-todo-input" type="search" [formControl]="searchControl" placeholder="Search tasks..." />
+
+        <div class="filter-group" role="group" aria-label="Filter by status">
+            <button type="button" [class.active]="filter() === 'all'" [attr.aria-pressed]="filter() === 'all'"
+                (click)="setFilter('all')">
+                All
+            </button>
+            <button type="button" [class.active]="filter() === 'active'" [attr.aria-pressed]="filter() === 'active'"
+                (click)="setFilter('active')">
+                Active
+            </button>
+            <button type="button" [class.active]="filter() === 'completed'"
+                [attr.aria-pressed]="filter() === 'completed'" (click)="setFilter('completed')">
+                Completed
+            </button>
+        </div>
+    </section>
+
+    <!-- Task List -->
+     @if(filteredTodos().length > 0) {
+        <ul class="todo-list">
+            @for (todo of filteredTodos(); track todo.id) {
+                <li class="todo-item" [class.completed]="todo.completed">
+                    <label class="checkbox-label">
+                        <input type="checkbox" [checked]="todo.completed" (change)="toggleTodo(todo.id)"
+                            [attr.aria-label]="'Mark ' + todo.title + ' as ' + (todo.completed ? 'active' : 'completed')" />
+                        <span class="todo-title">{{ todo.title }}</span>
+                    </label>
+
+                    <button type="button" class="btn-delete" (click)="deleteTodo(todo.id)"
+                        [attr.aria-label]="'Delete task: ' + todo.title">
+                        Delete
+                    </button>
+                </li>
+            }
+        </ul>
+    } @else {
+        <p class="empty-state">No matching tasks found.</p>
+    }
+</main>
