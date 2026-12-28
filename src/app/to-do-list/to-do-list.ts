@@ -5,7 +5,9 @@ import {
   computed,
   inject,
   OnInit,
-  DestroyRef
+  DestroyRef,
+  viewChild,
+  ElementRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -37,6 +39,13 @@ export type FilterType = 'all' | 'active' | 'completed';
 export class ToDoList implements OnInit {
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
+
+  editingId = signal<number | null>(null);
+  private editInput = viewChild<ElementRef<HTMLInputElement>>('editInput');
+
+  editForm = this.fb.nonNullable.group({
+    title: ['', [Validators.required, Validators.minLength(5)]]
+  });
 
   // --- Signal-based State ---
   todos = signal<TodoItem[]>([
@@ -72,19 +81,19 @@ export class ToDoList implements OnInit {
     });
   });
 
-  pendingCount = computed(() => 
+  pendingCount = computed(() =>
     this.todos().filter(todo => !todo.completed).length
   );
 
   ngOnInit(): void {
     // RxJS: wait 300ms after typing stops before updating searchQuery signal
     this.searchControl.valueChanges.pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        takeUntilDestroyed(this.destroyRef)
-      ).subscribe(value => {
-        this.searchQuery.set(value);
-      });
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(value => {
+      this.searchQuery.set(value);
+    });
   }
 
   addTodo(): void {
@@ -138,5 +147,42 @@ export class ToDoList implements OnInit {
   setFilter(nextFilter: FilterType): void {
     this.filter.set(nextFilter);
     this.statusMessage.set(`Showing ${nextFilter} tasks.`);
+  }
+
+  startEdit(todo: TodoItem): void {
+    this.editingId.set(todo.id);
+    this.editForm.controls.title.setValue(todo.title);
+    this.statusMessage.set(`Editing task: ${todo.title}`);
+    // Wait for the @if block to render the input, then focus it
+  setTimeout(() => {
+    this.editInput()?.nativeElement.focus();
+  });
+  }
+
+  saveEdit(id: number): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.statusMessage.set('Task title must be at least 5 characters long.');
+      return;
+    }
+
+    const updatedTitle = this.editForm.controls.title.value.trim();
+    if (!updatedTitle) return;
+
+    this.todos.update((list: TodoItem[]) => {
+      const index = list.findIndex((item: TodoItem) => item.id === id);
+      if (index === -1) return list;
+      return list.with(index, { ...list[index], title: updatedTitle });
+    });
+
+    this.editingId.set(null);
+    this.editForm.reset();
+    this.statusMessage.set(`Renamed task to: ${updatedTitle}`);
+  }
+
+  cancelEdit(): void {
+    this.editingId.set(null);
+    this.editForm.reset();
+    this.statusMessage.set('Rename cancelled.');
   }
 }
